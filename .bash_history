@@ -15,3 +15,6 @@ git branch
 git branch -m main
 git branch
 git push -u origin main
+git status .
+git log
+git push

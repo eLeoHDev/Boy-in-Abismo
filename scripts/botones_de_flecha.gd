@@ -1,8 +1,8 @@
 extends AnimatedSprite2D
-class_name HoldButton
+class_name BotonDeFlecha
 
-signal hold_succeeded
-signal hold_failed
+signal sostenido_logrado
+signal sostenido_fallido
 
 enum State { IDLE, GROWING, AT_FULL, OVERSHOOT, SHRINKING, SUCCEEDING }
 
@@ -31,15 +31,15 @@ func _ready() -> void:
 	_hide_hold_visuals()
 
 
-func is_busy() -> bool:
+func esta_ocupado() -> bool:
 	return _state != State.IDLE
 
 
-func is_succeeding() -> bool:
+func esta_acertando() -> bool:
 	return _state == State.SUCCEEDING
 
 
-func show_normal(action: StringName) -> void:
+func mostrar_normal(action: StringName) -> void:
 	_state = State.IDLE
 	_fill = 0.0
 	_hide_hold_visuals()
@@ -48,7 +48,7 @@ func show_normal(action: StringName) -> void:
 	play(action)
 
 
-func show_hold(action: StringName) -> void:
+func mostrar_sostenido(action: StringName) -> void:
 	_action = action
 	_state = State.IDLE
 	_fill = 0.0
@@ -66,7 +66,7 @@ func show_hold(action: StringName) -> void:
 	fill.visible = true
 
 
-func show_error(error_anim: StringName) -> void:
+func mostrar_error(error_anim: StringName) -> void:
 	_state = State.IDLE
 	_fill = 0.0
 	_hide_hold_visuals()
@@ -75,7 +75,7 @@ func show_error(error_anim: StringName) -> void:
 	play(error_anim)
 
 
-func hide_prompt() -> void:
+func ocultar_aviso() -> void:
 	_state = State.IDLE
 	_fill = 0.0
 	_hide_hold_visuals()
@@ -83,7 +83,7 @@ func hide_prompt() -> void:
 	visible = false
 
 
-func handle_press(action: StringName) -> bool:
+func procesar_pulsacion(action: StringName) -> bool:
 	if action != _action:
 		return false
 	if _state != State.IDLE and _state != State.SHRINKING:
@@ -95,7 +95,7 @@ func handle_press(action: StringName) -> bool:
 	return true
 
 
-func handle_release(action: StringName) -> bool:
+func procesar_liberacion(action: StringName) -> bool:
 	if action != _action:
 		return false
 	match _state:
@@ -115,7 +115,7 @@ func handle_release(action: StringName) -> bool:
 	return false
 
 
-func update(delta: float) -> void:
+func actualizar(delta: float) -> void:
 	match _state:
 		State.GROWING:
 			_pressed_time += delta
@@ -196,11 +196,11 @@ func _succeed() -> void:
 	await tween.finished
 	modulate.a = 1.0
 	_state = State.IDLE
-	hold_succeeded.emit()
+	sostenido_logrado.emit()
 
 
 func _fail() -> void:
 	_state = State.IDLE
 	_fill = 0.0
 	_hide_hold_visuals()
-	hold_failed.emit()
+	sostenido_fallido.emit()

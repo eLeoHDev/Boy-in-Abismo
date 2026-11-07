@@ -1,7 +1,7 @@
-
 extends Control
+class_name Susto
 
-signal finished
+signal terminado
 
 @export var screamer_texture: Texture2D
 
@@ -28,7 +28,7 @@ func _ready() -> void:
 	visible = false
 
 
-func play_scare(texture_override: Texture2D = null) -> void:
+func mostrar_susto(texture_override: Texture2D = null) -> void:
 	if visible:
 		return
 
@@ -41,15 +41,15 @@ func play_scare(texture_override: Texture2D = null) -> void:
 		image.texture = screamer_texture
 
 	if image.texture == null:
-		push_warning("ScareEffect no tiene una textura asignada.")
-		finished.emit()
+		push_warning("Susto no tiene una textura asignada.")
+		terminado.emit()
 		return
 
 	var viewport_size := get_viewport_rect().size / 2
 	var texture_size := Vector2(image.texture.get_size())
 
 	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
-		finished.emit()
+		terminado.emit()
 		return
 
 	# Centrar la imagen sin alterar su proporción.
@@ -98,4 +98,4 @@ func _finish_scare() -> void:
 	image.scale = Vector2.ONE
 	image.modulate = Color.WHITE
 
-	finished.emit()
+	terminado.emit()

@@ -1,7 +1,8 @@
 extends Control
+class_name MinijuegoRegalo
 
-signal reto_ganado(gift: Area2D, player: CharacterBody2D)
-signal reto_fallido(gift: Area2D, player: CharacterBody2D)
+signal reto_ganado(gift: Regalo, player: Jugador)
+signal reto_fallido(gift: Regalo, player: Jugador)
 
 const ACTIONS: Array[StringName] = [
 	&"mov_izq", &"mov_der", &"mov_arr", &"mov_aba"
@@ -78,7 +79,7 @@ class ChallengeStep:
 @export_range(0.1, 1.0, 0.05) var trail_final_scale := 0.65
 
 
-@onready var arrow_prompt: HoldButton = $BotonesDeFlecha
+@onready var arrow_prompt: BotonDeFlecha = $BotonesDeFlecha
 @onready var backdrop: ColorRect = $Fondo
 @onready var gift_preview: AnimatedSprite2D = $GiftPreview
 @onready var candy_glow: TextureRect = $CandyGlow
@@ -133,9 +134,9 @@ var _last_prompt_offset := Vector2.ZERO
 var _has_previous_prompt := false
 
 # --- Regalo / jugador / preview ---
-var _gift: Area2D = null
-var _player: CharacterBody2D = null
-var _preview_gift: Area2D = null
+var _gift: Regalo = null
+var _player: Jugador = null
+var _preview_gift: Regalo = null
 var _preview_base_modulate: Color
 
 # --- Iconos de error ---
@@ -176,8 +177,8 @@ func _ready() -> void:
 		_effect_pool.append(fx)
 		_effect_tweens.append(null)
 
-	arrow_prompt.hold_succeeded.connect(_on_hold_succeeded)
-	arrow_prompt.hold_failed.connect(_on_hold_failed)
+	arrow_prompt.sostenido_logrado.connect(_on_hold_succeeded)
+	arrow_prompt.sostenido_fallido.connect(_on_hold_failed)
 
 	_init_blur()
 	
@@ -254,7 +255,7 @@ func _process_ending_failure(delta: float) -> void:
 func _process_challenge(delta: float) -> void:
 	_input_grace_timer = maxf(0.0, _input_grace_timer - delta)
 	if _is_current_step_hold():
-		arrow_prompt.update(delta)
+		arrow_prompt.actualizar(delta)
 	_process_timer(delta)
 
 
@@ -264,7 +265,7 @@ func _process_timer(delta: float) -> void:
 	if _mode == Mode.MEMORY:
 		if _memory_phase != MemoryPhase.RECALL:
 			return
-	elif arrow_prompt.is_busy():
+	elif arrow_prompt.esta_ocupado():
 		return
 	_challenge_elapsed += delta
 	var time_progress := clampf(
@@ -287,7 +288,7 @@ func _is_current_step_hold() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _challenge_active or _waiting_for_answer_effect:
 		return
-	if arrow_prompt.is_succeeding():
+	if arrow_prompt.esta_acertando():
 		return
 	if event is InputEventKey and event.echo:
 		return
@@ -322,24 +323,24 @@ func _handle_hold_input(event: InputEvent) -> void:
 	for action in ACTIONS:
 		if event.is_action_pressed(action):
 			get_viewport().set_input_as_handled()
-			if arrow_prompt.handle_press(action):
+			if arrow_prompt.procesar_pulsacion(action):
 				return
 			if not _first_gift_safe and _input_grace_timer > 0.0:
 				return  # Ignorado
-			arrow_prompt.show_error(WRONG_ANIMATION)
+			arrow_prompt.mostrar_error(WRONG_ANIMATION)
 			_apply_wrong_answer()
 			return
 	for action in ACTIONS:
 		if event.is_action_released(action):
 			get_viewport().set_input_as_handled()
-			arrow_prompt.handle_release(action)
+			arrow_prompt.procesar_liberacion(action)
 			return
 
 
 # --- Manejo de respuestas ---
 
 func _handle_wrong_answer() -> void:
-	arrow_prompt.show_error(WRONG_ANIMATION)
+	arrow_prompt.mostrar_error(WRONG_ANIMATION)
 
 	if _first_gift_safe:
 		_waiting_for_answer_effect = true
@@ -374,7 +375,7 @@ func _consume_current_prompt(error: bool) -> void:
 	var effect_pos := arrow_prompt.position
 	var effect_scale := arrow_prompt.scale
 
-	arrow_prompt.hide_prompt()
+	arrow_prompt.ocultar_aviso()
 
 	if not error:
 		_spawn_correct_effect(effect_pos, effect_scale)
@@ -397,7 +398,7 @@ func _on_hold_succeeded() -> void:
 
 
 func _on_hold_failed() -> void:
-	arrow_prompt.show_error(WRONG_ANIMATION)
+	arrow_prompt.mostrar_error(WRONG_ANIMATION)
 	_apply_wrong_answer()
 
 
@@ -415,9 +416,9 @@ func _reshow_current_prompt() -> void:
 
 func _show_step_visual(step: ChallengeStep) -> void:
 	if step.kind == StepKind.HOLD:
-		arrow_prompt.show_hold(step.action)
+		arrow_prompt.mostrar_sostenido(step.action)
 	else:
-		arrow_prompt.show_normal(step.action)
+		arrow_prompt.mostrar_normal(step.action)
 
 
 func _pick_prompt_offset() -> Vector2:
@@ -484,9 +485,9 @@ func _choose_sequence_length() -> int:
 
 
 func _calculate_challenge_duration() -> float:
-	var divisor := maxi(GameSession.gifts_total - 1, 1)
+	var divisor := maxi(Partida.gifts_total - 1, 1)
 	var difficulty_progress := clampf(
-		float(GameSession.gifts_collected) / float(divisor),
+		float(Partida.gifts_collected) / float(divisor),
 		0.0,
 		1.0
 	)
@@ -497,7 +498,7 @@ func _calculate_challenge_duration() -> float:
 	)
 
 func _start_memory_challenge() -> void:
-	arrow_prompt.hide_prompt()
+	arrow_prompt.ocultar_aviso()
 	_memory_input_buffer = &""
 	_memory_accept_buffer = false
 
@@ -677,9 +678,9 @@ func _handle_memory_wrong() -> void:
 
 
 func _calculate_memory_reveal_time() -> float:
-	var divisor := maxi(GameSession.gifts_total - 1, 1)
+	var divisor := maxi(Partida.gifts_total - 1, 1)
 	var difficulty_progress := clampf(
-		float(GameSession.gifts_collected) / float(divisor),
+		float(Partida.gifts_collected) / float(divisor),
 		0.0, 1.0
 	)
 	return lerpf(
@@ -697,7 +698,7 @@ func _hide_memory_slots() -> void:
 
 # --- API pública ---
 
-func update_preview(gift: Area2D, progress: float) -> void:
+func actualizar_vista_previa(gift: Regalo, progress: float) -> void:
 	if _challenge_active or _ending_failure or _resolving_result:
 		return
 
@@ -718,12 +719,12 @@ func update_preview(gift: Area2D, progress: float) -> void:
 	backdrop.color = Color(0.0, 0.0, 0.0, 0.0)
 	gift_preview.visible = true
 	gift_preview.modulate = _preview_base_modulate * Color(1.0, 1.0, 1.0, progress)
-	arrow_prompt.hide_prompt()
+	arrow_prompt.ocultar_aviso()
 	for icon in _error_icons:
 		icon.visible = false
 
 
-func start_challenge(gift: Area2D, player: CharacterBody2D) -> void:
+func iniciar_desafio(gift: Regalo, player: Jugador) -> void:
 	if not is_instance_valid(gift) or not is_instance_valid(player):
 		return
 
@@ -746,7 +747,7 @@ func start_challenge(gift: Area2D, player: CharacterBody2D) -> void:
 	_challenge_active = true
 	_ending_failure = false
 
-	_first_gift_safe = GameSession.gifts_collected == 0
+	_first_gift_safe = Partida.gifts_collected == 0
 	_mode = _pick_challenge_mode()
 	_errors = 0
 	_input_grace_timer = 0.0
@@ -783,7 +784,7 @@ func _pick_challenge_mode() -> Mode:
 	return Mode.SEQUENCE
 
 
-func finish_failure_scare() -> void:
+func terminar_susto_de_fallo() -> void:
 	_clear_interface()
 	visible = false
 
@@ -977,7 +978,7 @@ func _begin_failure() -> void:
 
 	gift_preview.visible = true
 	gift_preview.play("cerrado")
-	arrow_prompt.hide_prompt()
+	arrow_prompt.ocultar_aviso()
 	_hide_memory_slots()
 
 	_memory_input_buffer = &""
@@ -1019,7 +1020,7 @@ func _finish_success() -> void:
 	_resolving_result = true
 	_challenge_active = false
 
-	arrow_prompt.hide_prompt()
+	arrow_prompt.ocultar_aviso()
 	for icon in _error_icons:
 		icon.visible = false
 
@@ -1057,7 +1058,7 @@ func _clear_interface() -> void:
 	_set_darkness(0.0)
 	_set_map_effect(1.0, 0.0)
 
-	arrow_prompt.hide_prompt()
+	arrow_prompt.ocultar_aviso()
 	_hide_memory_slots()
 	_memory_token += 1
 	_memory_phase = MemoryPhase.NONE

@@ -1,0 +1,67 @@
+[gd_scene format=3 uid="uid://b84qxewi2mnli"]
+
+[ext_resource type="Script" uid="uid://bh6mj4cduon2l" path="res://scripts/cuerda.gd" id="1_wjrhl"]
+[ext_resource type="Texture2D" uid="uid://c3l4edavtay60" path="res://assets/sprites/winding_key.png" id="2_42gm4"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ys4uk"]
+size = Vector2(18, 6.25)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k6a4h"]
+atlas = ExtResource("2_42gm4")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f3o5x"]
+atlas = ExtResource("2_42gm4")
+region = Rect2(16, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ipwub"]
+atlas = ExtResource("2_42gm4")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mhma7"]
+atlas = ExtResource("2_42gm4")
+region = Rect2(48, 0, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_aa3k4"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k6a4h")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f3o5x")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ipwub")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mhma7")
+}],
+"loop": 0,
+"name": &"girar",
+"speed": 9.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_aa3k4"]
+size = Vector2(20, 4.5)
+
+[node name="LlaveDeCuerda" type="Area2D" unique_id=161563446]
+collision_mask = 2
+script = ExtResource("1_wjrhl")
+refill_rate = 8.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=128097468]
+position = Vector2(0, 5.125)
+shape = SubResource("RectangleShape2D_ys4uk")
+
+[node name="Visual" type="AnimatedSprite2D" parent="." unique_id=946717882]
+sprite_frames = SubResource("SpriteFrames_aa3k4")
+animation = &"girar"
+frame = 3
+frame_progress = 1.0
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=1203473118]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=26168314]
+position = Vector2(0, 4)
+shape = SubResource("RectangleShape2D_aa3k4")

@@ -1,8 +1,11 @@
 extends Area2D
 class_name Regalo
 
-signal charge_progress_changed(gift: Area2D, progress: float)
-signal challenge_requested(gift: Area2D, player: CharacterBody2D)
+## Grupo al que se agregan todos los regalos del mapa.
+const GROUP := &"map_gifts"
+
+signal carga_cambiada(gift: Regalo, progress: float)
+signal desafio_solicitado(gift: Regalo, player: Jugador)
 
 enum GiftState {
 	AVAILABLE,
@@ -31,7 +34,7 @@ enum GiftState {
 
 var _state: GiftState = GiftState.AVAILABLE
 
-var _player: CharacterBody2D = null
+var _player: Jugador = null
 var _visual_start_position := Vector2.ZERO
 
 var _charge_progress := 0.0
@@ -41,7 +44,7 @@ var _blocked_until_exit := false
 
 
 func _ready() -> void:
-	add_to_group("map_gifts")
+	add_to_group(GROUP)
 
 	_visual_start_position = visual.position
 
@@ -84,20 +87,18 @@ func _process(delta: float) -> void:
 		)
 
 	if not is_equal_approx(previous_progress, _charge_progress):
-		charge_progress_changed.emit(self, _charge_progress)
+		carga_cambiada.emit(self, _charge_progress)
 
 	if can_charge and _charge_progress >= 1.0:
-		var accepted := bool(
-			_player.call("begin_gift_challenge")
-		)
+		var accepted := _player.comenzar_desafio_regalo()
 
 		if accepted:
 			_state = GiftState.CHALLENGE
-			challenge_requested.emit(self, _player)
+			desafio_solicitado.emit(self, _player)
 		else:
 			_blocked_until_exit = true
 			_charge_progress = 0.0
-			charge_progress_changed.emit(self, 0.0)
+			carga_cambiada.emit(self, 0.0)
 
 
 func _update_float(delta: float) -> void:
@@ -134,10 +135,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if is_instance_valid(_player):
 		return
 
-	if not body.has_method("begin_gift_challenge"):
-		return
-
-	var character := body as CharacterBody2D
+	var character := body as Jugador
 
 	if character == null:
 		return
@@ -154,7 +152,7 @@ func _on_body_exited(body: Node2D) -> void:
 
 # Convierte el regalo lleno en una caja vacía.
 # Se llama tanto al ganar como al fracasar.
-func open_empty() -> void:
+func abrir_vacio() -> void:
 	if _state == GiftState.OPEN_EMPTY:
 		return
 
@@ -172,12 +170,12 @@ func open_empty() -> void:
 	shadow.visible = true
 	_set_shadow_rest()
 
-	charge_progress_changed.emit(self, 0.0)
+	carga_cambiada.emit(self, 0.0)
 	set_deferred("monitoring", false)
 
 
 # Devuelve el contenido a esta ubicación.
-func refill_with_content() -> void:
+func rellenar_con_contenido() -> void:
 	if _state != GiftState.OPEN_EMPTY:
 		return
 
@@ -199,13 +197,13 @@ func refill_with_content() -> void:
 	set_deferred("monitoring", true)
 
 
-func is_open_empty() -> bool:
+func esta_abierto_vacio() -> bool:
 	return _state == GiftState.OPEN_EMPTY
 
 
 # Permite cancelar un desafío sin abrir la caja.
 # Lo utilizaremos si el monstruo interrumpe el minijuego.
-func cancel_challenge() -> void:
+func cancelar_desafio() -> void:
 	if _state != GiftState.CHALLENGE:
 		return
 
@@ -214,4 +212,4 @@ func cancel_challenge() -> void:
 
 	_blocked_until_exit = is_instance_valid(_player)
 
-	charge_progress_changed.emit(self, 0.0)
+	carga_cambiada.emit(self, 0.0)

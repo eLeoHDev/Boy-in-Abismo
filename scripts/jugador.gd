@@ -1,22 +1,27 @@
-
 extends CharacterBody2D
+class_name Jugador
+## Personaje controlable: se mueve, flota, se esconde en los pozos
+## y queda inmóvil mientras dura el minijuego de un regalo.
 
-@export var sprite: AnimatedSprite2D
-@export var speed := 116.0
-@export var acceleration := 1700.0
-@export var deceleration := 950.0
-@export var float_height := 1.0
-@export var float_speed := 6.0
 
-@export_group("Sombra")
-@export var shadow: Sprite2D
-@export var shadow_base_scale := 1.0 ## escala base
-@export_range(0.0, 1.0, 0.05) var shadow_min_scale := 0.6 ## achicamiento al estar arriba del todo.
-@export_range(0.0, 1.0, 0.05) var shadow_base_alpha := 1 ## opacidad base
-@export_range(0.0, 1.0, 0.05) var shadow_min_alpha := 0.5 ## desvanecimiento al estar arriba del todo.
+# --- Señales ---
 
-@onready var player_light: PointLight2D = $Luz
+signal estado_cambiado(new_state: PlayerState)
 
+
+# --- Constantes ---
+
+# Animaciones del sprite.
+const QUIETO := &"quieto"
+const ANDANDO := &"andando"
+const FRENTE := &"frente"
+
+const MOVE_ACTIONS: Array[StringName] = [
+	&"mov_izq", &"mov_der", &"mov_arr", &"mov_aba"
+]
+
+
+# --- Estados ---
 
 enum PlayerState {
 	FREE,
@@ -26,56 +31,88 @@ enum PlayerState {
 	GIFT_CHALLENGE
 }
 
-var state: PlayerState = PlayerState.FREE
-var current_hide: Node2D = null
 
-var float_time := 0.0
-var sprite_start_position := Vector2.ZERO
+# --- Parámetros ---
 
-var facing_right := false
-var is_turning := false
+@export var sprite_jugador: AnimatedSprite2D
+@export var speed := 116.0
+@export var acceleration := 1700.0
+@export var deceleration := 950.0
+@export var float_height := 1.0
+@export var float_speed := 6.0
+
+@export_group("Sombra")
+@export var sombra: Sprite2D
+@export var shadow_base_scale := 1.0 ## escala base
+@export_range(0.0, 1.0, 0.05) var shadow_min_scale := 0.6 ## achicamiento al estar arriba del todo.
+@export_range(0.0, 1.0, 0.05) var shadow_base_alpha := 1.0 ## opacidad base
+@export_range(0.0, 1.0, 0.05) var shadow_min_alpha := 0.5 ## desvanecimiento al estar arriba del todo.
+
+
+# --- Nodos ---
+
+@onready var luz: PointLight2D = $Luz
+
+
+# --- Variables de estado ---
+
+var state := PlayerState.FREE
+
+var _current_hide: Escondite = null
+
+var _float_time := 0.0
+var _sprite_start_position := Vector2.ZERO
+
+var _facing_right := false
+var _is_turning := false
 
 
 func _ready() -> void:
-	sprite_start_position = sprite.position
-	sprite.animation_finished.connect(_on_sprite_animation_finished)
+	_sprite_start_position = sprite_jugador.position
+	sprite_jugador.animation_finished.connect(_al_terminar_animacion)
 
 
 func _physics_process(delta: float) -> void:
 	match state:
 		PlayerState.FREE:
-			var direction := Input.get_vector(
-				"mov_izq", "mov_der", "mov_arr", "mov_aba"
-			)
-
-			_apply_movement(direction, delta)
-
-			# Una colisión puede haber iniciado el escondite
-			# durante move_and_slide().
-			if state != PlayerState.FREE:
-				return
-
-			_maybe_start_turn(direction)
-			_update_animation(direction)
-			_update_float(delta)
-
-		PlayerState.ENTERING_HIDE:
-			velocity = Vector2.ZERO
-
+			_procesar_libre(delta)
 		PlayerState.HIDDEN:
-			velocity = Vector2.ZERO
-
-			if _movement_key_just_pressed():
-				_start_exit_hide()
-
-		PlayerState.EXITING_HIDE:
-			velocity = Vector2.ZERO
-			
-		PlayerState.GIFT_CHALLENGE:
+			_procesar_escondido()
+		_:
+			# Entrando o saliendo del pozo, o en un minijuego: sin movimiento.
 			velocity = Vector2.ZERO
 
 
-func _apply_movement(direction: Vector2, delta: float) -> void:
+# --- Estado ---
+
+# Único punto de cambio de estado: aquí se engancharán sonidos, el susto, etc.
+func _cambiar_estado(new_state: PlayerState) -> void:
+	if new_state == state:
+		return
+
+	state = new_state
+	estado_cambiado.emit(state)
+
+
+# --- Movimiento ---
+
+func _procesar_libre(delta: float) -> void:
+	var direction := Input.get_vector(
+		"mov_izq", "mov_der", "mov_arr", "mov_aba"
+	)
+
+	_aplicar_movimiento(direction, delta)
+
+	# Una colisión puede haber iniciado el escondite durante move_and_slide().
+	if state != PlayerState.FREE:
+		return
+
+	_iniciar_giro_si_hace_falta(direction)
+	_actualizar_animacion(direction)
+	_actualizar_flotacion(delta)
+
+
+func _aplicar_movimiento(direction: Vector2, delta: float) -> void:
 	var target := direction * speed
 	var rate := acceleration if direction != Vector2.ZERO else deceleration
 
@@ -83,171 +120,178 @@ func _apply_movement(direction: Vector2, delta: float) -> void:
 	move_and_slide()
 
 
-func _maybe_start_turn(direction: Vector2) -> void:
-	if is_turning or direction.x == 0.0:
+# --- Giro y animación ---
+
+func _iniciar_giro_si_hace_falta(direction: Vector2) -> void:
+	if _is_turning or direction.x == 0.0:
 		return
 
-	var desired_right := direction.x > 0.0
+	var wants_right := direction.x > 0.0
 
-	if desired_right != facing_right:
-		facing_right = desired_right
-		is_turning = true
-		sprite.play("frente")
+	if wants_right != _facing_right:
+		_facing_right = wants_right
+		_is_turning = true
+		sprite_jugador.play(FRENTE)
 
 
-func _update_animation(direction: Vector2) -> void:
-	if is_turning:
+func _actualizar_animacion(direction: Vector2) -> void:
+	if _is_turning:
 		return
 
 	if direction != Vector2.ZERO:
-		sprite.play("andando")
+		sprite_jugador.play(ANDANDO)
 	else:
-		sprite.play("quieto")
-
-#==========================
-#=== Flotación y sombra ===
-#==========================
-func _update_float(delta: float) -> void:
-	float_time += delta * float_speed
-	var wave := sin(float_time)              # -1 (arriba) a +1 (abajo)
-	sprite.position.y = sprite_start_position.y + wave * float_height
-	_update_shadow(wave)
+		sprite_jugador.play(QUIETO)
 
 
-func _update_shadow(wave: float) -> void:
+# Al terminar el cuadro de frente se completa el giro.
+func _al_terminar_animacion() -> void:
+	if not _is_turning or sprite_jugador.animation != FRENTE:
+		return
+
+	sprite_jugador.flip_h = _facing_right
+	_is_turning = false
+
+
+# Cancela un giro en curso dejando al personaje mirando hacia donde iba.
+func _cancelar_giro() -> void:
+	if not _is_turning:
+		return
+
+	sprite_jugador.flip_h = _facing_right
+	_is_turning = false
+
+
+# --- Flotación y sombra ---
+
+func _actualizar_flotacion(delta: float) -> void:
+	_float_time += delta * float_speed
+	var wave := sin(_float_time) # -1 (arriba) a +1 (abajo)
+
+	sprite_jugador.position.y = _sprite_start_position.y + wave * float_height
+	_actualizar_sombra(wave)
+
+
+func _actualizar_sombra(wave: float) -> void:
 	# Normalizamos: 0 = arriba del todo, 1 = abajo del todo.
 	var t := (wave + 1.0) * 0.5
 
 	var scale_factor := lerpf(shadow_min_scale, 1.0, t)
 	var alpha_factor := lerpf(shadow_min_alpha, 1.0, t)
 
-	shadow.scale = Vector2.ONE * shadow_base_scale * scale_factor
-	shadow.modulate.a = shadow_base_alpha * alpha_factor
+	sombra.scale = Vector2.ONE * shadow_base_scale * scale_factor
+	sombra.modulate.a = shadow_base_alpha * alpha_factor
 
 
 # Para estados donde NO flota (quieto, escondido, etc.).
-func _set_shadow_rest() -> void:
-	shadow.scale = Vector2.ONE * shadow_base_scale
-	shadow.modulate.a = shadow_base_alpha
+func _poner_sombra_en_reposo() -> void:
+	sombra.scale = Vector2.ONE * shadow_base_scale
+	sombra.modulate.a = shadow_base_alpha
 
-#=================
-#=== Escondite ===
-#=================
-func try_enter_hide(hide_spot: Node2D) -> void:
+
+# --- Reposo y visibilidad ---
+
+# Deja al personaje quieto, sin giro pendiente, sin flotar y con la sombra en reposo.
+func _poner_en_reposo() -> void:
+	velocity = Vector2.ZERO
+	_cancelar_giro()
+
+	sprite_jugador.position = _sprite_start_position
+	sprite_jugador.play(QUIETO)
+	_poner_sombra_en_reposo()
+
+
+# Muestra u oculta el personaje completo (sprite, luz y sombra).
+func _mostrar_personaje(show_character: bool) -> void:
+	sprite_jugador.visible = show_character
+	luz.visible = show_character
+	sombra.visible = show_character
+
+
+# --- Escondite ---
+
+func intentar_esconderse(hide_spot: Escondite) -> void:
 	if state != PlayerState.FREE:
 		return
 
-	current_hide = hide_spot
+	_current_hide = hide_spot
 
 	# Alinear el personaje con el punto de origen del pozo.
 	global_position = hide_spot.global_position
-	velocity = Vector2.ZERO
 
-	# Cancelar un posible giro en curso.
-	is_turning = false
-	sprite.stop()
-	sprite.position = sprite_start_position
+	_poner_en_reposo()
+	_mostrar_personaje(false)
 
-	# Ocultar el personaje real, su luz y sombra.
-	sprite.visible = false
-	player_light.visible = false
-	shadow.visible = false
-
-	_change_state(PlayerState.ENTERING_HIDE)
-	hide_spot.call("play_enter", self)
+	_cambiar_estado(PlayerState.ENTERING_HIDE)
+	hide_spot.animar_entrada(self)
 
 
 # Se llama al terminar la animación de entrada.
-func finish_enter_hide(hide_spot: Node2D) -> void:
-	if state != PlayerState.ENTERING_HIDE or current_hide != hide_spot:
+func terminar_entrada(hide_spot: Escondite) -> void:
+	if state != PlayerState.ENTERING_HIDE or _current_hide != hide_spot:
 		return
-	_change_state(PlayerState.HIDDEN)
+
+	_cambiar_estado(PlayerState.HIDDEN)
+
+
+func _procesar_escondido() -> void:
+	velocity = Vector2.ZERO
+
+	if _alguna_flecha_recien_pulsada():
+		_comenzar_salida()
 
 
 # Comprueba si se acaba de pulsar alguna flecha.
-func _movement_key_just_pressed() -> bool:
-	return (
-		Input.is_action_just_pressed("mov_izq")
-		or Input.is_action_just_pressed("mov_der")
-		or Input.is_action_just_pressed("mov_arr")
-		or Input.is_action_just_pressed("mov_aba")
-	)
+func _alguna_flecha_recien_pulsada() -> bool:
+	for action in MOVE_ACTIONS:
+		if Input.is_action_just_pressed(action):
+			return true
+
+	return false
 
 
 # Comienza la animación de salida.
-func _start_exit_hide() -> void:
-	if state != PlayerState.HIDDEN or current_hide == null:
+func _comenzar_salida() -> void:
+	if state != PlayerState.HIDDEN or _current_hide == null:
 		return
 
 	velocity = Vector2.ZERO
-	_change_state(PlayerState.EXITING_HIDE)
-	current_hide.call("play_exit")
+	_cambiar_estado(PlayerState.EXITING_HIDE)
+	_current_hide.animar_salida()
 
 
 # Se llama al terminar la animación de salida.
-func finish_exit_hide(hide_spot: Node2D) -> void:
-	if state != PlayerState.EXITING_HIDE or current_hide != hide_spot:
+func terminar_salida(hide_spot: Escondite) -> void:
+	if state != PlayerState.EXITING_HIDE or _current_hide != hide_spot:
 		return
 
-	current_hide = null
-	velocity = Vector2.ZERO
+	_current_hide = null
 
-	sprite.position = sprite_start_position
-	sprite.play("quieto")
-	sprite.visible = true
-	player_light.visible = true
-	shadow.visible = true
-	_set_shadow_rest()
+	_poner_en_reposo()
+	_mostrar_personaje(true)
 
-	_change_state(PlayerState.FREE)
+	_cambiar_estado(PlayerState.FREE)
 
 
-func _change_state(new_state: PlayerState) -> void:
-	state = new_state
-
-# ===Cuadro de frente===
-
-func _on_sprite_animation_finished() -> void:
-	if not is_turning or sprite.animation != "frente":
-		return
-
-	sprite.flip_h = facing_right
-	is_turning = false
-
-# =============================
-# === Minijuego de regalos ====
-# =============================
-
+# --- Minijuego de regalos ---
 
 # Comienza el minijuego de un regalo.
-
-# Comienza el minijuego de un regalo.
-func begin_gift_challenge() -> bool:
+func comenzar_desafio_regalo() -> bool:
 	if state != PlayerState.FREE:
 		return false
 
-	velocity = Vector2.ZERO
-	is_turning = false
+	_poner_en_reposo()
+	# Fija el cuadro quieto mientras dura el minijuego.
+	sprite_jugador.stop()
 
-	sprite.position = sprite_start_position
-	sprite.play("quieto")
-	sprite.stop()
-
-	_set_shadow_rest()
-
-	_change_state(PlayerState.GIFT_CHALLENGE)
+	_cambiar_estado(PlayerState.GIFT_CHALLENGE)
 	return true
 
 
 # Recupera el control cuando termina el minijuego.
-func finish_gift_challenge() -> void:
+func terminar_desafio_regalo() -> void:
 	if state != PlayerState.GIFT_CHALLENGE:
 		return
 
-	velocity = Vector2.ZERO
-
-	sprite.position = sprite_start_position
-	sprite.play("quieto")
-	_set_shadow_rest()
-
-	_change_state(PlayerState.FREE)
+	_poner_en_reposo()
+	_cambiar_estado(PlayerState.FREE)
