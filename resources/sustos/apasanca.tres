@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DatosSusto" format=3 uid="uid://4djn8gtnkpk2"]
+
+[ext_resource type="Script" uid="uid://cuhhl3450dcho" path="res://resources/sustos/datos_susto.gd" id="1_iy5s6"]
+[ext_resource type="Texture2D" uid="uid://b603arwn1riym" path="res://assets/sprites/susto2SPR.png" id="2_k45yr"]
+
+[resource]
+script = ExtResource("1_iy5s6")
+texture = ExtResource("2_k45yr")
+metadata/_custom_type_script = "uid://cuhhl3450dcho"

@@ -1,4 +1,8 @@
 extends Camera2D
+class_name Vista
+
+## Se emite al cambiar la zona en la que está el jugador.
+signal zona_cambiada(zone: Vector2i)
 
 @export var player: CharacterBody2D
 
@@ -63,6 +67,8 @@ func _update_zone() -> void:
 	elif diff.y < 0:
 		suppress[Vector2i.DOWN] = true
 
+	zona_cambiada.emit(current_zone)
+
 
 func _clear_suppressions() -> void:
 	for dir in suppress.keys():
@@ -125,6 +131,11 @@ func _is_near_edge(dir: Vector2i) -> bool:
 
 
 # --- Utilidades ---
+
+# Devuelve la zona que contiene una posición del mundo.
+func obtener_zona(pos: Vector2) -> Vector2i:
+	return _get_zone(pos)
+
 
 func _get_zone(pos: Vector2) -> Vector2i:
 	return Vector2i(

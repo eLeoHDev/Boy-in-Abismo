@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DatosSusto" format=3 uid="uid://bpccvwv7v0n80"]
+
+[ext_resource type="Script" uid="uid://cuhhl3450dcho" path="res://resources/sustos/datos_susto.gd" id="1_pyp67"]
+[ext_resource type="Texture2D" uid="uid://dwam6av3r5ip8" path="res://assets/sprites/susto1SPR.png" id="2_votlg"]
+
+[resource]
+script = ExtResource("1_pyp67")
+texture = ExtResource("2_votlg")
+scared_duration = 6.0
+metadata/_custom_type_script = "uid://cuhhl3450dcho"

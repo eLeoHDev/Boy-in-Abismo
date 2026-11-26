@@ -1,0 +1,79 @@
+[gd_scene format=3 uid="uid://bprmt5h11mdyu"]
+
+[ext_resource type="Script" uid="uid://dctawcj0hyca2" path="res://scripts/hongo.gd" id="1_hongo"]
+[ext_resource type="Texture2D" uid="uid://bgq8hw6ilob54" path="res://assets/sprites/fungusSpr_0.png" id="2_nodqx"]
+[ext_resource type="Texture2D" uid="uid://bbauk1msxl4p0" path="res://assets/sprites/fungusSpr_1.png" id="3_55i2k"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_suma"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_pixel"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_pixel"]
+gradient = SubResource("Gradient_pixel")
+width = 1
+height = 1
+
+[sub_resource type="Curve" id="Curve_alfa"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.26978418, 0.71153843), -2.735241, -2.735241, 0, 0, Vector2(1, 0), 0.07494607, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_alfa"]
+curve = SubResource("Curve_alfa")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_hongo"]
+particle_flag_disable_z = true
+emission_shape = 2
+emission_sphere_radius = 41.0
+gravity = Vector3(0, 0, 0)
+radial_accel_min = -12.000002
+radial_accel_max = -12.000002
+damping_min = 5.0
+damping_max = 5.0
+color = Color(0.99999994, 0.982578, 0.82119274, 1)
+alpha_curve = SubResource("CurveTexture_alfa")
+
+[sub_resource type="Gradient" id="Gradient_ll75d"]
+offsets = PackedFloat32Array(0.2107438, 1)
+colors = PackedColorArray(0.5512676, 0.5127292, 0.48968333, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_45aj4"]
+gradient = SubResource("Gradient_ll75d")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_area"]
+size = Vector2(8, 4)
+
+[node name="Hongo" type="Area2D" unique_id=1608386238]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_hongo")
+
+[node name="Apagado" type="Sprite2D" parent="." unique_id=1099283595]
+position = Vector2(0, 2)
+texture = ExtResource("2_nodqx")
+
+[node name="Encendido" type="Sprite2D" parent="." unique_id=1808066495]
+visible = false
+position = Vector2(0, 2)
+texture = ExtResource("3_55i2k")
+
+[node name="Particulas" type="GPUParticles2D" parent="." unique_id=1187047398]
+material = SubResource("CanvasItemMaterial_suma")
+amount = 10
+texture = SubResource("GradientTexture2D_pixel")
+lifetime = 2.0
+process_material = SubResource("ParticleProcessMaterial_hongo")
+
+[node name="Luz" type="PointLight2D" parent="." unique_id=1921752776]
+shadow_enabled = true
+shadow_filter = 1
+shadow_filter_smooth = 6.0
+texture = SubResource("GradientTexture2D_45aj4")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=482241139]
+position = Vector2(0, 6)
+shape = SubResource("RectangleShape2D_area")

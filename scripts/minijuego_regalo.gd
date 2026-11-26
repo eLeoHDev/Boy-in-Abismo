@@ -49,11 +49,16 @@ class ChallengeStep:
 @export_range(0.0, 0.5, 0.01) var input_grace_duration := 0.1
 @export var error_on_texture: Texture2D
 
-@export_group("Desenfoque del mapa")
+@export_group("Desenfoque del mapa") #borrar si el glow se queda en su lugar
 @export var blur_rect_path: NodePath = ^"../Desenfocar"
 @export_range(0.0, 1.0, 0.05) var challenge_saturation := 1.0
 @export_range(0.0, 16.0, 0.5) var challenge_blur := 2.0
 @export_range(0.1, 3.0, 0.05) var saturation_fade_duration := 0.5
+
+@export_group("Glow del mapa")
+@export var world_environment_path: NodePath = ^"../../WorldEnvironment"
+@export_range(0.0, 10.0, 0.1) var challenge_glow_strength := 2
+@export_range(0.1, 3.0, 0.05) var glow_fade_duration := 0.5
 
 @export_group("Botón especial")
 @export_range(0.0, 1.0, 0.05) var special_probability := 0.2
@@ -93,6 +98,9 @@ class ChallengeStep:
 )
 @onready var blur_rect: ColorRect = (
 	get_node_or_null(blur_rect_path) as ColorRect
+)                               #BORRAR si queda el glow de WorldEnvironment
+@onready var world_environment: WorldEnvironment = (
+	get_node_or_null(world_environment_path) as WorldEnvironment
 )
 
 
@@ -153,7 +161,10 @@ var _candy_in_flight := false
 var _trail_elapsed := 0.0
 
 # --- Desenfoque del mapa ---
-var _saturation_tween: Tween
+var _saturation_tween: Tween #BORRAR si queda glow
+# --- Glow del mapa ---
+var _glow_tween: Tween
+var _original_glow_strength: float = 0.0
 
 
 func _ready() -> void:
@@ -180,7 +191,8 @@ func _ready() -> void:
 	arrow_prompt.sostenido_logrado.connect(_on_hold_succeeded)
 	arrow_prompt.sostenido_fallido.connect(_on_hold_failed)
 
-	_init_blur()
+	# _init_blur()
+	_init_map_glow()
 	
 	memory_slots = _collect_memory_slots()
 
@@ -188,15 +200,15 @@ func _ready() -> void:
 	_clear_interface()
 	visible = false
 
-func _init_blur() -> void:
-	if blur_rect == null:
-		return
-	var mat := blur_rect.material as ShaderMaterial
-	if mat == null:
-		return
-	blur_rect.visible = true
-	mat.set_shader_parameter("saturation", 1.0)
-	mat.set_shader_parameter("blur_amount", 0.0)
+#func _init_blur() -> void:
+	#if blur_rect == null:
+		#return
+	#var mat := blur_rect.material as ShaderMaterial
+	#if mat == null:
+		#return
+	#blur_rect.visible = true
+	#mat.set_shader_parameter("saturation", 1.0)
+	#mat.set_shader_parameter("blur_amount", 0.0)
 
 
 func _layout_centered_elements() -> void:
@@ -759,7 +771,8 @@ func iniciar_desafio(gift: Regalo, player: Jugador) -> void:
 	_end_hold_remaining = 0.0
 
 	_set_darkness(0.0)
-	_set_map_effect(challenge_saturation, challenge_blur)
+	#_set_map_effect(challenge_saturation, challenge_blur)
+	_set_map_glow(challenge_glow_strength)
 	_refresh_error_icons()
 
 	if _mode == Mode.MEMORY:
@@ -837,42 +850,90 @@ func _set_darkness(amount: float) -> void:
 	backdrop.color = Color(0.0, 0.0, 0.0, clampf(amount, 0.0, 1.0))
 
 
-func _set_map_effect(
-	saturation_target: float,
-	blur_target: float,
+#func _set_map_effect(
+	#saturation_target: float,
+	#blur_target: float,
+	#duration: float = -1.0
+#) -> void:
+	#if blur_rect == null:
+		#return
+	#var mat := blur_rect.material as ShaderMaterial
+	#if mat == null:
+		#return
+#
+	#if _saturation_tween != null and _saturation_tween.is_valid():
+		#_saturation_tween.kill()
+		#_saturation_tween = null
+#
+	#if duration < 0.0:
+		#duration = saturation_fade_duration
+#
+	#var sat_current_v: Variant = mat.get_shader_parameter("saturation")
+	#var blur_current_v: Variant = mat.get_shader_parameter("blur_amount")
+	#var sat_current := 1.0 if sat_current_v == null else float(sat_current_v)
+	#var blur_current := 0.0 if blur_current_v == null else float(blur_current_v)
+#
+	#if duration <= 0.0:
+		#mat.set_shader_parameter("saturation", saturation_target)
+		#mat.set_shader_parameter("blur_amount", blur_target)
+		#return
+#
+	#_saturation_tween = create_tween().set_parallel(true)
+	#_saturation_tween.tween_method(
+		#func(v: float) -> void: mat.set_shader_parameter("saturation", v),
+		#sat_current, saturation_target, duration
+	#)
+	#_saturation_tween.tween_method(
+		#func(v: float) -> void: mat.set_shader_parameter("blur_amount", v),
+		#blur_current, blur_target, duration
+	#)
+	
+func _init_map_glow() -> void:
+	if world_environment == null:
+		push_warning("No se encontró el WorldEnvironment del mapa.")
+		return
+
+	if world_environment.environment == null:
+		push_warning("El WorldEnvironment no tiene un Environment asignado.")
+		return
+
+	_original_glow_strength = (
+		world_environment.environment.glow_strength
+	)
+
+
+func _set_map_glow(
+	target: float,
 	duration: float = -1.0
 ) -> void:
-	if blur_rect == null:
-		return
-	var mat := blur_rect.material as ShaderMaterial
-	if mat == null:
+	if world_environment == null:
 		return
 
-	if _saturation_tween != null and _saturation_tween.is_valid():
-		_saturation_tween.kill()
-		_saturation_tween = null
+	if world_environment.environment == null:
+		return
+
+	var env := world_environment.environment
+
+	if _glow_tween != null and _glow_tween.is_valid():
+		_glow_tween.kill()
+		_glow_tween = null
 
 	if duration < 0.0:
-		duration = saturation_fade_duration
+		duration = glow_fade_duration
 
-	var sat_current_v: Variant = mat.get_shader_parameter("saturation")
-	var blur_current_v: Variant = mat.get_shader_parameter("blur_amount")
-	var sat_current := 1.0 if sat_current_v == null else float(sat_current_v)
-	var blur_current := 0.0 if blur_current_v == null else float(blur_current_v)
+	var current := env.glow_strength
 
 	if duration <= 0.0:
-		mat.set_shader_parameter("saturation", saturation_target)
-		mat.set_shader_parameter("blur_amount", blur_target)
+		env.glow_strength = target
 		return
 
-	_saturation_tween = create_tween().set_parallel(true)
-	_saturation_tween.tween_method(
-		func(v: float) -> void: mat.set_shader_parameter("saturation", v),
-		sat_current, saturation_target, duration
-	)
-	_saturation_tween.tween_method(
-		func(v: float) -> void: mat.set_shader_parameter("blur_amount", v),
-		blur_current, blur_target, duration
+	_glow_tween = create_tween()
+
+	_glow_tween.tween_property(
+		env,
+		"glow_strength",
+		target,
+		duration
 	)
 
 
@@ -1041,7 +1102,11 @@ func _finish_success() -> void:
 
 	reto_ganado.emit(finished_gift, finished_player)
 
-	_set_map_effect(1.0, 0.0, trail_fade_duration)
+	#_set_map_effect(1.0, 0.0, trail_fade_duration)
+	_set_map_glow(
+		_original_glow_strength,
+		trail_fade_duration
+	)
 
 	await get_tree().create_timer(
 		trail_fade_duration + trail_spawn_interval
@@ -1055,8 +1120,10 @@ func _finish_success() -> void:
 # --- Limpieza ---
 
 func _clear_interface() -> void:
+	#_set_darkness(0.0)
+	#_set_map_effect(1.0, 0.0)
 	_set_darkness(0.0)
-	_set_map_effect(1.0, 0.0)
+	_set_map_glow(_original_glow_strength)
 
 	arrow_prompt.ocultar_aviso()
 	_hide_memory_slots()

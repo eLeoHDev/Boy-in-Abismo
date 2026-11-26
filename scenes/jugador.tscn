@@ -3,6 +3,10 @@
 [ext_resource type="Texture2D" uid="uid://3t0dt12s883c" path="res://assets/sprites/boy_player.png" id="1_g87hm"]
 [ext_resource type="Script" uid="uid://dfea3omrebpo7" path="res://scripts/jugador.gd" id="1_lhlt4"]
 [ext_resource type="Texture2D" uid="uid://c0dap2ku3hy8p" path="res://assets/sprites/shadow_1.png" id="2_k64kw"]
+[ext_resource type="Texture2D" uid="uid://cb5j4bgmmj3ah" path="res://assets/sprites/boyParalyzed_0.png" id="4_qimqe"]
+[ext_resource type="Texture2D" uid="uid://cqfsmrj54ea1m" path="res://assets/sprites/boyParalyzed_1.png" id="5_l5m57"]
+[ext_resource type="Texture2D" uid="uid://0nlpi8fp1t3i" path="res://assets/sprites/boyParalyzed_2.png" id="6_6lqtn"]
+[ext_resource type="Texture2D" uid="uid://cahhwvj3ttlci" path="res://assets/sprites/boyParalyzed_3.png" id="7_auomn"]
 [ext_resource type="Texture2D" uid="uid://cumgtj0033fpv" path="res://assets/sprites/boy_player_front.png" id="7_xm55e"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_28edd"]
@@ -52,6 +56,23 @@ animations = [{
 "speed": 5.0
 }, {
 "frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_qimqe")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_l5m57")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_6lqtn")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_auomn")
+}],
+"loop": 1,
+"name": &"asustado",
+"speed": 5.0
+}, {
+"frames": [{
 "duration": 2.0,
 "texture": ExtResource("7_xm55e")
 }],
@@ -71,17 +92,17 @@ animations = [{
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_aa3k4"]
 size = Vector2(4, 3)
 
-[sub_resource type="Gradient" id="Gradient_k64kw"]
+[sub_resource type="Gradient" id="Gradient_qimqe"]
 offsets = PackedFloat32Array(0.2107438, 1)
 colors = PackedColorArray(0.5512676, 0.5127292, 0.48968333, 1, 0, 0, 0, 1)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_aa3k4"]
-gradient = SubResource("Gradient_k64kw")
-width = 48
-height = 48
+gradient = SubResource("Gradient_qimqe")
+width = 42
+height = 42
 fill = 1
 fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.991453, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [node name="Jugador" type="CharacterBody2D" unique_id=548555370 node_paths=PackedStringArray("sprite_jugador", "sombra") groups=["player"]]
 collision_layer = 2
@@ -95,7 +116,7 @@ texture = ExtResource("2_k64kw")
 
 [node name="SpriteJugador" type="AnimatedSprite2D" parent="." unique_id=515541695]
 sprite_frames = SubResource("SpriteFrames_aa3k4")
-animation = &"frente"
+animation = &"andando"
 speed_scale = 2.5
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=956320157]

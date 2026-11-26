@@ -3,8 +3,6 @@ class_name Susto
 
 signal terminado
 
-@export var screamer_texture: Texture2D
-
 @export_group("Animación")
 @export_range(0.01, 0.5, 0.01) var start_scale := 0.06
 @export_range(0.05, 1.0, 0.05) var grow_duration := 0.16
@@ -28,22 +26,19 @@ func _ready() -> void:
 	visible = false
 
 
-func mostrar_susto(texture_override: Texture2D = null) -> void:
+func mostrar_susto(datos: DatosSusto) -> void:
 	if visible:
 		return
 
 	if is_instance_valid(_tween) and _tween.is_running():
 		_tween.kill()
 
-	if texture_override != null:
-		image.texture = texture_override
-	elif screamer_texture != null:
-		image.texture = screamer_texture
-
-	if image.texture == null:
-		push_warning("Susto no tiene una textura asignada.")
+	if datos == null or datos.texture == null:
+		push_warning("El susto no tiene datos o textura asignada.")
 		terminado.emit()
 		return
+
+	image.texture = datos.texture
 
 	var viewport_size := get_viewport_rect().size / 2
 	var texture_size := Vector2(image.texture.get_size())

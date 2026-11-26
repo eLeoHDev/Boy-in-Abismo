@@ -6,13 +6,19 @@ signal contenido_reubicado(
 	destination: Regalo
 )
 
+## Susto que aparece al fallar un minijuego de regalo.
+@export var gift_scare: DatosSusto
+
+@onready var jugador: Jugador = $YSort/Jugador
 @onready var gift_minigame: MinijuegoRegalo = $HUD/MinijuegoRegalo
 @onready var scare_effect: Susto = $HUD/Susto
 @onready var regalos_del_mapa: Array[Node] = get_tree().get_nodes_in_group(Regalo.GROUP)
 
 var _pending_failed_gift: Regalo = null
-var _pending_failed_player: Jugador = null
 var _gift_failure_waiting_for_scare := false
+
+var _scare_player: Jugador = null
+var _scare_data: DatosSusto = null
 
 const GIFT_RELOCATION_EFFECT := preload(
 	"res://scenes/efecto_de_reubicado.tscn"
@@ -75,25 +81,43 @@ func _cuando_reto_fallido(
 	gift: Regalo,
 	player: Jugador
 ) -> void:
-	# TEMPORAL: en la Etapa 2 la penalización la definirá el tipo de susto.
-	Partida.restar_tiempo(20.0)
-
 	_pending_failed_gift = gift
-	_pending_failed_player = player
 	_gift_failure_waiting_for_scare = true
 
 	if is_instance_valid(gift):
 		gift.abrir_vacio()
 
-	scare_effect.mostrar_susto()
+	provocar_susto(player, gift_scare)
 
+
+# --- Susto ---
+
+# Comienza un susto: el jugador queda quieto mientras se muestra el screamer
+# y, al terminar, entra en estado de susto (ver _on_scare_effect_finished).
+func provocar_susto(player: Jugador, datos: DatosSusto) -> void:
+	if not is_instance_valid(player) or not player.comenzar_susto():
+		return
+
+	# Se guardan antes de mostrar, por si el screamer termina de inmediato.
+	_scare_player = player
+	_scare_data = datos
+
+	scare_effect.mostrar_susto(datos)
 
 
 func _on_scare_effect_finished() -> void:
-	# Ignorar otros sustos que no pertenezcan al minijuego.
-	if not _gift_failure_waiting_for_scare:
-		return
+	if _gift_failure_waiting_for_scare:
+		_terminar_fallo_de_regalo()
 
+	if is_instance_valid(_scare_player):
+		_scare_player.asustarse(_scare_data)
+
+	_scare_player = null
+	_scare_data = null
+
+
+# Cierra el minijuego fallido y muda el contenido del regalo a otra caja vacía.
+func _terminar_fallo_de_regalo() -> void:
 	_gift_failure_waiting_for_scare = false
 
 	gift_minigame.terminar_susto_de_fallo()
@@ -117,11 +141,7 @@ func _on_scare_effect_finished() -> void:
 
 		contenido_reubicado.emit(source, destination)
 
-	if is_instance_valid(_pending_failed_player):
-		_pending_failed_player.terminar_desafio_regalo()
-
 	_pending_failed_gift = null
-	_pending_failed_player = null
 
 
 func _choose_open_empty_gift(excluded: Regalo) -> Regalo:
@@ -140,3 +160,9 @@ func _choose_open_empty_gift(excluded: Regalo) -> Regalo:
 		return null
 
 	return candidates.pick_random()
+
+
+# TEMPORAL: la tecla J provoca un susto sin pasar por un minijuego.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_J:
+		provocar_susto(jugador, gift_scare)

@@ -1,7 +1,7 @@
 extends CharacterBody2D
 class_name Jugador
 ## Personaje controlable: se mueve, flota, se esconde en los pozos
-## y queda inmóvil mientras dura el minijuego de un regalo.
+## y queda inmóvil durante un minijuego de regalo o un susto.
 
 
 # --- Señales ---
@@ -15,6 +15,7 @@ signal estado_cambiado(new_state: PlayerState)
 const QUIETO := &"quieto"
 const ANDANDO := &"andando"
 const FRENTE := &"frente"
+const ASUSTADO := &"asustado"
 
 const MOVE_ACTIONS: Array[StringName] = [
 	&"mov_izq", &"mov_der", &"mov_arr", &"mov_aba"
@@ -28,7 +29,9 @@ enum PlayerState {
 	ENTERING_HIDE,
 	HIDDEN,
 	EXITING_HIDE,
-	GIFT_CHALLENGE
+	GIFT_CHALLENGE,
+	JUMPSCARE,
+	SCARED
 }
 
 
@@ -66,10 +69,16 @@ var _sprite_start_position := Vector2.ZERO
 var _facing_right := false
 var _is_turning := false
 
+## Segundos que le quedan al estado de susto.
+var _scared_time_left := 0.0
+
 
 func _ready() -> void:
 	_sprite_start_position = sprite_jugador.position
 	sprite_jugador.animation_finished.connect(_al_terminar_animacion)
+
+	if not sprite_jugador.sprite_frames.has_animation(ASUSTADO):
+		push_warning("Falta la animación «asustado» en el sprite del jugador.")
 
 
 func _physics_process(delta: float) -> void:
@@ -78,8 +87,11 @@ func _physics_process(delta: float) -> void:
 			_procesar_libre(delta)
 		PlayerState.HIDDEN:
 			_procesar_escondido()
+		PlayerState.SCARED:
+			_procesar_asustado(delta)
 		_:
-			# Entrando o saliendo del pozo, o en un minijuego: sin movimiento.
+			# Entrando o saliendo del pozo, en un minijuego o durante el screamer:
+			# sin movimiento.
 			velocity = Vector2.ZERO
 
 
@@ -292,6 +304,58 @@ func comenzar_desafio_regalo() -> bool:
 func terminar_desafio_regalo() -> void:
 	if state != PlayerState.GIFT_CHALLENGE:
 		return
+
+	_poner_en_reposo()
+	_cambiar_estado(PlayerState.FREE)
+
+
+# --- Susto ---
+
+# El screamer aparece en pantalla: el personaje queda quieto y sin animación.
+# Devuelve false si no puede asustarse (por ejemplo, si está escondido).
+func comenzar_susto() -> bool:
+	if state != PlayerState.FREE and state != PlayerState.GIFT_CHALLENGE:
+		return false
+
+	_poner_en_reposo()
+	sprite_jugador.stop()
+
+	_cambiar_estado(PlayerState.JUMPSCARE)
+	return true
+
+
+# Termina el screamer: el personaje queda paralizado y asustado un tiempo,
+# y el tiempo de la partida corre más rápido.
+func asustarse(datos: DatosSusto) -> void:
+	if state != PlayerState.JUMPSCARE:
+		return
+
+	if datos == null:
+		push_warning("asustarse() sin datos de susto: se libera al jugador.")
+		_poner_en_reposo()
+		_cambiar_estado(PlayerState.FREE)
+		return
+
+	_scared_time_left = datos.scared_duration
+	Partida.establecer_multiplicador_de_tiempo(datos.time_multiplier)
+
+	# Si todavía no existe la animación, queda el cuadro quieto.
+	if sprite_jugador.sprite_frames.has_animation(ASUSTADO):
+		sprite_jugador.play(ASUSTADO)
+
+	_cambiar_estado(PlayerState.SCARED)
+
+
+func _procesar_asustado(delta: float) -> void:
+	velocity = Vector2.ZERO
+	_scared_time_left -= delta
+
+	if _scared_time_left <= 0.0:
+		_terminar_asustado()
+
+
+func _terminar_asustado() -> void:
+	Partida.restablecer_multiplicador_de_tiempo()
 
 	_poner_en_reposo()
 	_cambiar_estado(PlayerState.FREE)

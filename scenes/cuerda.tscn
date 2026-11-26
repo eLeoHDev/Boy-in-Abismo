@@ -1,0 +1,65 @@
+[gd_scene format=3 uid="uid://ccb5ynesuumo7"]
+
+[ext_resource type="Shader" uid="uid://b8ea3dma56unx" path="res://shaders/haz_de_luz.gdshader" id="2_haz"]
+[ext_resource type="Texture2D" uid="uid://cxh3ji501w5jl" path="res://assets/sprites/well.png" id="3_86buj"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_haz"]
+shader = ExtResource("2_haz")
+shader_parameter/beam_color = Color(0.41568628, 0.15294118, 0.5058824, 1)
+shader_parameter/intensity = 2.1350001014125
+shader_parameter/core_width = 0.16200000699648
+shader_parameter/halo_strength = 1.0
+shader_parameter/fade_power = 0.77500003355262
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_suma"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_pixel"]
+colors = PackedColorArray(0.49411765, 0.18039216, 0.5882353, 1, 0.7176471, 0.5647059, 1, 0.8627451)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_pixel"]
+gradient = SubResource("Gradient_pixel")
+width = 1
+height = 1
+
+[sub_resource type="Curve" id="Curve_alfa"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.1, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_alfa"]
+curve = SubResource("Curve_alfa")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_cuerda"]
+particle_flag_disable_z = true
+emission_shape = 3
+emission_box_extents = Vector3(3, 1, 1)
+direction = Vector3(0, -1, 0)
+spread = 0.0
+initial_velocity_min = 10.0
+initial_velocity_max = 20.0
+gravity = Vector3(0, 0, 0)
+color = Color(0.75, 0.9, 1, 1)
+alpha_curve = SubResource("CurveTexture_alfa")
+
+[node name="Cuerda" type="Node2D" unique_id=105098320]
+
+[node name="Haz" type="ColorRect" parent="." unique_id=557600451]
+material = SubResource("ShaderMaterial_haz")
+offset_left = -7.0
+offset_top = -110.0
+offset_right = 7.0
+offset_bottom = 8.0
+mouse_filter = 2
+
+[node name="Particulas" type="GPUParticles2D" parent="." unique_id=1527276225]
+material = SubResource("CanvasItemMaterial_suma")
+amount = 12
+texture = SubResource("GradientTexture2D_pixel")
+lifetime = 6.0
+preprocess = 6.0
+process_material = SubResource("ParticleProcessMaterial_cuerda")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=2001301603]
+z_index = -1
+position = Vector2(0, 3)
+texture = ExtResource("3_86buj")

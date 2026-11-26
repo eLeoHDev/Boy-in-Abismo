@@ -18,3 +18,5 @@ git push -u origin main
 git status .
 git log
 git push
+git status
+git branch
