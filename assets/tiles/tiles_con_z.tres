@@ -9,7 +9,7 @@ tile_data = PackedInt32Array(0, 0, 1, 65536, 0, 1, 131072, 0, 1, 1, 0, 1, 65537,
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_nrd35"]
 resource_name = "Árboles"
 texture = ExtResource("1_o7wo1")
-texture_region_size = Vector2i(18, 16)
+texture_region_size = Vector2i(18, 17)
 use_texture_padding = false
 0:0/animation_mode = 1
 0:0/0 = 0
@@ -46,6 +46,11 @@ use_texture_padding = false
 0:5/0 = 0
 1:0/0 = 0
 2:0/0 = 0
+3:2/animation_speed = 1.25
+3:2/animation_frame_0/duration = 0.2
+3:2/animation_frame_1/duration = 0.2
+3:2/animation_frame_2/duration = 0.2
+3:2/0 = 0
 
 [sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_vsp40"]
 polygon = PackedVector2Array(8, -4, 8, -6, -7, -6, -7, -5, -8, -5, -8, -4)
@@ -243,6 +248,12 @@ texture = ExtResource("2_bwltl")
 4:7/0/z_index = -1
 2:7/0 = 0
 2:7/0/z_index = -1
+0:6/animation_frame_0/duration = 0.1
+0:6/animation_frame_1/duration = 0.1
+0:6/animation_frame_2/duration = 0.1
+0:6/animation_frame_3/duration = 0.1
+0:6/0 = 0
+0:6/0/z_index = -1
 
 [resource]
 occlusion_layer_0/light_mask = 3

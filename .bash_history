@@ -20,3 +20,5 @@ git log
 git push
 git status
 git branch
+git status .
+git push

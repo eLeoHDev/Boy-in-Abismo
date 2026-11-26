@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dctawcj0hyca2" path="res://scripts/hongo.gd" id="1_hongo"]
 [ext_resource type="Texture2D" uid="uid://bgq8hw6ilob54" path="res://assets/sprites/fungusSpr_0.png" id="2_nodqx"]
 [ext_resource type="Texture2D" uid="uid://bbauk1msxl4p0" path="res://assets/sprites/fungusSpr_1.png" id="3_55i2k"]
+[ext_resource type="Texture2D" uid="uid://c0dap2ku3hy8p" path="res://assets/sprites/shadow_1.png" id="4_55i2k"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_suma"]
 blend_mode = 1
@@ -45,7 +46,7 @@ fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_area"]
-size = Vector2(8, 4)
+size = Vector2(10, 7)
 
 [node name="Hongo" type="Area2D" unique_id=1608386238]
 collision_layer = 0
@@ -75,5 +76,9 @@ shadow_filter_smooth = 6.0
 texture = SubResource("GradientTexture2D_45aj4")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=482241139]
-position = Vector2(0, 6)
+position = Vector2(0, 4.5)
 shape = SubResource("RectangleShape2D_area")
+
+[node name="Sombra" type="Sprite2D" parent="." unique_id=5069548]
+position = Vector2(0, 7)
+texture = ExtResource("4_55i2k")

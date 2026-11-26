@@ -49,12 +49,6 @@ class ChallengeStep:
 @export_range(0.0, 0.5, 0.01) var input_grace_duration := 0.1
 @export var error_on_texture: Texture2D
 
-@export_group("Desenfoque del mapa") #borrar si el glow se queda en su lugar
-@export var blur_rect_path: NodePath = ^"../Desenfocar"
-@export_range(0.0, 1.0, 0.05) var challenge_saturation := 1.0
-@export_range(0.0, 16.0, 0.5) var challenge_blur := 2.0
-@export_range(0.1, 3.0, 0.05) var saturation_fade_duration := 0.5
-
 @export_group("Glow del mapa")
 @export var world_environment_path: NodePath = ^"../../WorldEnvironment"
 @export_range(0.0, 10.0, 0.1) var challenge_glow_strength := 2
@@ -96,9 +90,7 @@ class ChallengeStep:
 @onready var gift_progress: TextureProgressBar = (
 	get_node_or_null(gift_progress_path) as TextureProgressBar
 )
-@onready var blur_rect: ColorRect = (
-	get_node_or_null(blur_rect_path) as ColorRect
-)                               #BORRAR si queda el glow de WorldEnvironment
+
 @onready var world_environment: WorldEnvironment = (
 	get_node_or_null(world_environment_path) as WorldEnvironment
 )
@@ -160,8 +152,6 @@ var _effect_index := 0
 var _candy_in_flight := false
 var _trail_elapsed := 0.0
 
-# --- Desenfoque del mapa ---
-var _saturation_tween: Tween #BORRAR si queda glow
 # --- Glow del mapa ---
 var _glow_tween: Tween
 var _original_glow_strength: float = 0.0
@@ -199,17 +189,6 @@ func _ready() -> void:
 	call_deferred("_layout_centered_elements")
 	_clear_interface()
 	visible = false
-
-#func _init_blur() -> void:
-	#if blur_rect == null:
-		#return
-	#var mat := blur_rect.material as ShaderMaterial
-	#if mat == null:
-		#return
-	#blur_rect.visible = true
-	#mat.set_shader_parameter("saturation", 1.0)
-	#mat.set_shader_parameter("blur_amount", 0.0)
-
 
 func _layout_centered_elements() -> void:
 	var center := size / 2.0

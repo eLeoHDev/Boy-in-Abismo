@@ -61,5 +61,5 @@ process_material = SubResource("ParticleProcessMaterial_cuerda")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=2001301603]
 z_index = -1
-position = Vector2(0, 3)
+position = Vector2(0, 8)
 texture = ExtResource("3_86buj")
