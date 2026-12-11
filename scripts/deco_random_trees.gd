@@ -3,8 +3,9 @@ extends TileMapLayer
 @export var tree_source_id := 0
 @export var random_tree_marker := Vector2i(0, 0)
 
-# Cada variante con su peso (mayor = más común).
-# (1,0) es la más común, (0,4) la más rara.
+# Reemplaza un tipo de tile especial por uno de árbol aleatorio de una lista
+## Cada variante con su peso (mayor = más común).
+## (1,0) es la más común, (0,4) la más rara.
 var tree_variants := {
 	Vector2i(1, 0): 10.0,
 	Vector2i(0, 1): 5.0,

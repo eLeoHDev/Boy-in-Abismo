@@ -26,7 +26,7 @@ enum GameState { PLAYING, LOST, IN_HOUSE, WON }
 var state := GameState.PLAYING
 var initialized := false
 
-var max_time := 80.0 # provisional 300; se ajustará al probar el juego
+var max_time := 130.0 # provisional 130
 ## Tiempo con el que empieza cada partida. Un valor negativo = empezar con max_time.
 ## Sirve para pruebas (p. ej. max_time 80 y start_time 40).
 var start_time := -1.0

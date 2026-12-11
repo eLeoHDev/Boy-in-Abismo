@@ -22,3 +22,5 @@ git status
 git branch
 git status .
 git push
+git status .
+git push
