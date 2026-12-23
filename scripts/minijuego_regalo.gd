@@ -3,6 +3,10 @@ class_name MinijuegoRegalo
 
 signal reto_ganado(gift: Regalo, player: Jugador)
 signal reto_fallido(gift: Regalo, player: Jugador)
+## Se emite cuando la pieza de un reto sin errores llega al rompecabezas.
+signal pieza_ganada
+## Se emite al empezar y al terminar la parte jugable del reto (antes de los resultados).
+signal desafio_activo_cambiado(is_active: bool)
 
 const ACTIONS: Array[StringName] = [
 	&"mov_izq", &"mov_der", &"mov_arr", &"mov_aba"
@@ -65,6 +69,11 @@ class ChallengeStep:
 @export_group("Apertura y recompensa")
 @export var candy_textures: Array[Texture2D] = []
 @export var gift_progress_path: NodePath = ^"../ProgresoRegalo"
+@export var puzzle_path: NodePath = ^"../Rompecabezas"
+## Sprite genérico de la pieza del rompecabezas (mismo tamaño de lienzo que las golosinas).
+@export var piece_texture: Texture2D
+## Pausa entre la pieza y la golosina.
+@export_range(0.0, 1.0, 0.05) var reward_gap_duration := 0.15
 @export_range(0.05, 2.0, 0.05) var glow_duration := 0.55
 @export_range(0.05, 2.0, 0.05) var gift_fade_duration := 0.40
 @export_range(0.0, 3.0, 0.05) var candy_center_hold_duration := 0.45
@@ -90,6 +99,7 @@ class ChallengeStep:
 @onready var gift_progress: TextureProgressBar = (
 	get_node_or_null(gift_progress_path) as TextureProgressBar
 )
+@onready var puzzle: Rompecabezas = get_node_or_null(puzzle_path) as Rompecabezas
 
 @onready var world_environment: WorldEnvironment = (
 	get_node_or_null(world_environment_path) as WorldEnvironment
@@ -99,6 +109,8 @@ class ChallengeStep:
 # --- Estado del desafío ---
 var _mode: Mode = Mode.SEQUENCE
 var _first_gift_safe := false
+## true si hubo alguna respuesta incorrecta. En el primer regalo, que las perdona, no se cuentan.
+var _had_mistakes := false
 var _challenge_active := false
 var _ending_failure := false
 var _resolving_result := false
@@ -345,6 +357,7 @@ func _handle_wrong_answer() -> void:
 
 
 func _apply_wrong_answer() -> void:
+	_had_mistakes = true
 	_errors += 1
 	_refresh_error_icons()
 
@@ -646,6 +659,7 @@ func _consume_memory_buffer() -> void:
 
 
 func _handle_memory_wrong() -> void:
+	_had_mistakes = true
 	_memory_phase = MemoryPhase.TRANSITION
 	_memory_accept_buffer = false
 	_memory_input_buffer = &""
@@ -729,6 +743,7 @@ func iniciar_desafio(gift: Regalo, player: Jugador) -> void:
 	_resolving_result = false
 	_failure_animation_started = false
 	_candy_in_flight = false
+	_had_mistakes = false
 
 	gift_preview.play("cerrado")
 	gift_preview.visible = true
@@ -736,6 +751,7 @@ func iniciar_desafio(gift: Regalo, player: Jugador) -> void:
 
 	visible = true
 	_challenge_active = true
+	desafio_activo_cambiado.emit(true)
 	_ending_failure = false
 
 	_first_gift_safe = Partida.gifts_collected == 0
@@ -947,8 +963,9 @@ func _play_candy_appearance(texture: Texture2D) -> void:
 	gift_preview.visible = false
 
 
-func _fly_candy_to_counter() -> void:
-	var target_position := _get_reward_target_position() - candy.size / 2.0
+# Vuela el sprite de la recompensa hasta un punto (el centro del destino, en coordenadas locales).
+func _fly_candy_to(target_center: Vector2) -> void:
+	var target_position := target_center - candy.size / 2.0
 	_candy_in_flight = true
 	_trail_elapsed = 0.0
 
@@ -973,6 +990,35 @@ func _get_reward_target_position() -> Vector2:
 	return (
 		get_global_transform_with_canvas().affine_inverse()
 		* target_center_in_canvas
+	)
+
+
+# Primera recompensa de un reto sin errores: una pieza que vuela hasta el rompecabezas.
+func _reward_piece() -> void:
+	if piece_texture == null:
+		push_warning("Falta la textura de la pieza en el minijuego: se suma sin animación.")
+		pieza_ganada.emit()
+		return
+
+	await _play_candy_appearance(piece_texture)
+	await get_tree().create_timer(candy_center_hold_duration).timeout
+	await _fly_candy_to(_get_piece_target_position())
+
+	pieza_ganada.emit()
+
+	await get_tree().create_timer(reward_gap_duration).timeout
+
+	# La golosina vuelve a empezar desde el centro.
+	_layout_centered_elements()
+
+
+func _get_piece_target_position() -> Vector2:
+	if puzzle == null:
+		return _get_reward_target_position()
+
+	return (
+		get_global_transform_with_canvas().affine_inverse()
+		* puzzle.posicion_central_en_canvas()
 	)
 
 
@@ -1006,6 +1052,7 @@ func _begin_failure() -> void:
 		return
 
 	_challenge_active = false
+	desafio_activo_cambiado.emit(false)
 	_ending_failure = true
 	_resolving_result = true
 	_failure_animation_started = false
@@ -1059,6 +1106,7 @@ func _finish_success() -> void:
 
 	_resolving_result = true
 	_challenge_active = false
+	desafio_activo_cambiado.emit(false)
 
 	arrow_prompt.ocultar_aviso()
 	for icon in _error_icons:
@@ -1070,9 +1118,14 @@ func _finish_success() -> void:
 	)
 
 	await _play_open_animation()
+
+	# Un reto sin ningún error da primero una pieza del rompecabezas.
+	if not _had_mistakes:
+		await _reward_piece()
+
 	await _play_candy_appearance(candy_textures.pick_random())
 	await get_tree().create_timer(candy_center_hold_duration).timeout
-	await _fly_candy_to_counter()
+	await _fly_candy_to(_get_reward_target_position())
 
 	var finished_gift := _gift
 	var finished_player := _player

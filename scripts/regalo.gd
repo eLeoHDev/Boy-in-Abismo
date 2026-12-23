@@ -201,6 +201,11 @@ func esta_abierto_vacio() -> bool:
 	return _state == GiftState.OPEN_EMPTY
 
 
+# Un regalo disponible está cerrado, con contenido y sin minijuego en curso.
+func esta_disponible() -> bool:
+	return _state == GiftState.AVAILABLE
+
+
 # Permite cancelar un desafío sin abrir la caja.
 # Lo utilizaremos si el monstruo interrumpe el minijuego.
 func cancelar_desafio() -> void:

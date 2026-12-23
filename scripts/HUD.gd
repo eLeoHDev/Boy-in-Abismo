@@ -6,6 +6,10 @@ const GHOST_FALL_DURATION := 0.35
 @onready var progreso_regalo: TextureProgressBar = $ProgresoRegalo
 @onready var barra_de_tiempo: TextureProgressBar = $BarraDeTiempo
 @onready var relleno_de_tiempo: RellenoDeBarra = $BarraDeTiempo/Relleno
+@onready var rompecabezas: Rompecabezas = $Rompecabezas
+@onready var indicador_de_regalo: IndicadorDeRegalo = $IndicadorDeRegalo
+@onready var minijuego_regalo: MinijuegoRegalo = $MinijuegoRegalo
+@onready var susto: Susto = $Susto
 
 var _progress_tween: Tween
 var _has_initialized_progress := false
@@ -17,6 +21,7 @@ var _ghost_active := false
 func _ready() -> void:
 	_preparar_regalos()
 	_preparar_barra_de_tiempo()
+	_preparar_rompecabezas()
 
 
 # --- Regalos ---
@@ -129,3 +134,32 @@ func _bajar_marca(progress: float, start_ratio: float) -> void:
 
 func _terminar_marca() -> void:
 	relleno_de_tiempo.ghost_ratio = 0.0
+
+
+
+# --- Rompecabezas e indicador de regalo ---
+
+func _preparar_rompecabezas() -> void:
+	# Los cambios del rompecabezas y el indicador esperan a que estas pantallas se vayan.
+	rompecabezas.pantallas_bloqueantes.append(minijuego_regalo)
+	rompecabezas.pantallas_bloqueantes.append(susto)
+	indicador_de_regalo.pantallas_bloqueantes.append(minijuego_regalo)
+	indicador_de_regalo.pantallas_bloqueantes.append(susto)
+
+	Partida.cantidad_de_piezas_cambiada.connect(rompecabezas.actualizar_piezas)
+	minijuego_regalo.desafio_activo_cambiado.connect(_al_cambiar_desafio_activo)
+	rompecabezas.celebracion_terminada.connect(indicador_de_regalo.activar)
+
+	# Estado inicial, por si la señal ya se emitió antes de conectarnos.
+	rompecabezas.establecer_piezas(Partida.pieces_collected, Partida.pieces_needed)
+
+	# Antes del primer regalo el indicador guía al jugador sin desaparecer por tiempo.
+	if Partida.gifts_collected == 0:
+		indicador_de_regalo.iniciar_tutorial()
+
+
+
+# Mientras dura el reto aparecen las cruces de error en esa zona del HUD,
+# así que el rompecabezas se oculta y vuelve para los resultados.
+func _al_cambiar_desafio_activo(is_active: bool) -> void:
+	rompecabezas.mostrar(not is_active)

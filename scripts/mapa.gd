@@ -45,6 +45,7 @@ func _connect_gifts(gifts: Array[Node]) -> void:
 func _connect_minigame_and_scare() -> void:
 	gift_minigame.reto_ganado.connect(_cuando_reto_ganado)
 	gift_minigame.reto_fallido.connect(_cuando_reto_fallido)
+	gift_minigame.pieza_ganada.connect(Partida.registrar_pieza)
 	scare_effect.terminado.connect(_on_scare_effect_finished)
 
 

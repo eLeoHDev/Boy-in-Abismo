@@ -14,6 +14,7 @@ signal todos_los_regalos_recogidos
 signal multiplicador_de_tiempo_cambiado(multiplier: float)
 signal cantidad_de_hongos_cambiada(lit: int, total: int)
 signal todos_los_hongos_encendidos
+signal cantidad_de_piezas_cambiada(pieces: int, needed: int)
 
 
 # --- Estados ---
@@ -37,6 +38,10 @@ var time_multiplier := 1.0
 var gifts_collected := 0
 var gifts_total := 0
 
+## Piezas del rompecabezas que lleva el jugador y cuántas hacen falta para completarlo.
+var pieces_collected := 0
+var pieces_needed := 4
+
 # Los hongos se registran solos al entrar en el árbol (ver registrar_hongo()).
 var mushrooms_lit := 0
 var mushrooms_total := 0
@@ -52,11 +57,13 @@ func iniciar_partida(total: int) -> void:
 
 	gifts_collected = 0
 	gifts_total = maxi(total, 0)
+	pieces_collected = 0
 	initialized = true
 
 	tiempo_cambiado.emit(time_left, max_time)
 	estado_cambiado.emit(state)
 	cantidad_de_regalos_cambiada.emit(gifts_collected, gifts_total)
+	cantidad_de_piezas_cambiada.emit(pieces_collected, pieces_needed)
 
 
 # Inicia solamente si todavía no existe una partida.
@@ -142,6 +149,18 @@ func registrar_regalo() -> void:
 func regalos_restantes() -> int:
 	return maxi(gifts_total - gifts_collected, 0)
 
+
+
+# --- Rompecabezas ---
+
+# Suma una pieza. Al llegar a las necesarias se emite la cuenta completa
+# (pieces == needed) y el contador vuelve a empezar de cero.
+func registrar_pieza() -> void:
+	pieces_collected += 1
+	cantidad_de_piezas_cambiada.emit(pieces_collected, pieces_needed)
+
+	if pieces_collected >= pieces_needed:
+		pieces_collected = 0
 
 
 # --- Hongos ---
